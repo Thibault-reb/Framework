@@ -1,0 +1,61 @@
+# TP MongoDB : recherche sémantique et CAP
+#
+# 1 conteneur "atlas"   : MongoDB + moteur de recherche (mongot), un seul nœud.
+#                         Sert aux parties 1 à 7 (recherche texte et vectorielle).
+# 3 conteneurs "mongoN" : replica set classique de 3 nœuds (rs0).
+#                         Sert à la partie 8 (pannes, élection, CAP).
+
+name: tp-mongo
+
+services:
+  atlas:
+    image: mongodb/mongodb-atlas-local:9.0   # version figée pour la reproductibilité
+    container_name: atlas
+    hostname: atlas
+    ports:
+      - "27017:27017"
+    volumes:
+      - atlas_db:/data/db
+      - atlas_configdb:/data/configdb
+      - atlas_mongot:/data/mongot
+
+  mongo1:
+    image: mongo:8.0
+    container_name: mongo1
+    hostname: mongo1
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--port", "27021",
+              "--wiredTigerCacheSizeGB", "0.25"]
+    ports:
+      - "27021:27021"
+    volumes:
+      - mongo1_db:/data/db
+
+  mongo2:
+    image: mongo:8.0
+    container_name: mongo2
+    hostname: mongo2
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--port", "27022",
+              "--wiredTigerCacheSizeGB", "0.25"]
+    ports:
+      - "27022:27022"
+    volumes:
+      - mongo2_db:/data/db
+
+  mongo3:
+    image: mongo:8.0
+    container_name: mongo3
+    hostname: mongo3
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--port", "27023",
+              "--wiredTigerCacheSizeGB", "0.25"]
+    ports:
+      - "27023:27023"
+    volumes:
+      - mongo3_db:/data/db
+
+volumes:
+  atlas_db:
+  atlas_configdb:
+  atlas_mongot:
+  mongo1_db:
+  mongo2_db:
+  mongo3_db:
