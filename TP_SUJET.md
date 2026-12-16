@@ -83,10 +83,33 @@ cd tp-mongo
 
 ### 0.3 Démarrer les conteneurs
 
+#### Pourquoi des conteneurs ?
+
+Un **conteneur** est un processus isolé qui embarque tout ce dont il a besoin pour tourner : le programme (ici `mongod`), ses bibliothèques et sa configuration. Il part d'une **image** (un modèle figé, téléchargée à l'étape 0.2) et il a son propre système de fichiers, son propre nom d'hôte et sa propre adresse réseau. Contrairement à une machine virtuelle, il n'embarque pas de système d'exploitation complet : il partage le noyau Linux de la VM. Un conteneur démarre donc en une seconde et ne coûte presque rien en mémoire.
+
+Dans ce TP, les conteneurs nous rendent quatre services :
+
+| Besoin | Sans conteneurs | Avec conteneurs |
+|---|---|---|
+| **Installer MongoDB** | Ajouter un dépôt apt, configurer le service, gérer les conflits de versions… | Une ligne dans `docker-compose.yml` |
+| **Avoir tous la même version** | Chaque VM a sa version, les résultats diffèrent | Les images sont figées (`atlas-local:9.0`, `mongo:8.0`) : tout le monde a le même résultat |
+| **Simuler un cluster de 3 serveurs** | Il faudrait 3 VM, avec le réseau entre elles à configurer | 3 conteneurs sur **une seule VM** : chacun se comporte comme une machine à part, avec son nom (`mongo1`, `mongo2`, `mongo3`) et ses données |
+| **Provoquer des pannes (partie 8)** | Débrancher un serveur, couper le réseau à la main… | `docker stop`, `docker kill`, `docker network disconnect` : une commande, et c'est réversible |
+
+Le dernier point est essentiel : à la partie 8, vous allez **tuer** des serveurs et **couper le réseau** entre eux pour observer le théorème CAP. Avec de vrais serveurs, ce serait long et risqué ; ici, un conteneur tué se relance en une commande, sans abîmer votre VM.
+
+#### Lancer les conteneurs
+
 📋
 ```bash
 bash scripts/start.sh
 ```
+
+Le script fait trois choses (détails en annexe A.2) :
+
+1. `docker compose up -d` lit `docker-compose.yml` et démarre les **4 conteneurs** en arrière-plan (`-d`, *detached*).
+2. Il **attend** que chaque base soit prête à répondre. Une base qui vient de démarrer n'accepte pas tout de suite les connexions : `atlas` peut mettre jusqu'à une minute, le temps de lancer son moteur de recherche.
+3. Il **initialise le replica set** : il présente les 3 nœuds `mongo1`, `mongo2`, `mongo3` les uns aux autres (`rs.initiate`), puis ils élisent un **primaire**, le seul qui accepte les écritures. Les deux autres deviennent **secondaires** : ils copient en continu les écritures du primaire.
 
 Vous devez obtenir à la fin :
 ```
@@ -96,7 +119,18 @@ Vous devez obtenir à la fin :
 Tout est prêt.
 ```
 
-Vous avez maintenant **deux bases MongoDB distinctes** :
+Vérifiez que les 4 conteneurs tournent :
+
+📋
+```bash
+docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+```
+
+Vous devez voir `atlas`, `mongo1`, `mongo2` et `mongo3` avec le statut `Up` (et `healthy` pour `atlas`). La colonne `Ports` montre le lien entre la VM et chaque conteneur : par exemple `0.0.0.0:27021->27021/tcp` signifie que ce qui arrive sur le port 27021 **de la VM** est transmis au port 27021 **du conteneur** `mongo1`. C'est ainsi que vos scripts Python, qui tournent sur la VM et non dans un conteneur, parlent aux bases.
+
+#### Ce que vous avez maintenant
+
+Vous avez **deux bases MongoDB distinctes**, qui ne partagent aucune donnée :
 
 ```
   ┌───────────────────────────── VM Ubuntu ─────────────────────────────┐
@@ -109,6 +143,32 @@ Vous avez maintenant **deux bases MongoDB distinctes** :
   │   Parties 1 à 7 (recherche)             Partie 8 (pannes, CAP)      │
   └─────────────────────────────────────────────────────────────────────┘
 ```
+
+Pourquoi deux bases plutôt qu'une ?
+
+- **`atlas`** (parties 1 à 7) est la version locale de MongoDB Atlas, le service cloud de MongoDB. En plus de la base (`mongod`), elle contient **`mongot`**, le moteur qui construit les index de recherche plein texte et vectorielle. C'est lui qui rend possibles `$search` et `$vectorSearch` ; une image `mongo` classique ne l'a pas. Un seul nœud suffit : ici, on étudie la recherche, pas la tolérance aux pannes.
+- **`rs0`** (partie 8) est un **replica set** : la même base copiée sur 3 nœuds. Si le primaire tombe, les secondaires en élisent un nouveau et la base reste disponible. Il faut au moins 3 nœuds pour qu'une **majorité** (2 sur 3) puisse encore voter quand l'un d'eux disparaît.
+
+Les séparer permet de tout casser à la partie 8 sans toucher aux données ni aux index des parties précédentes.
+
+#### À quoi servira chaque conteneur, partie par partie
+
+Dans le scénario, `atlas` joue le **moteur de recherche** du site de location (trouver une annonce), et `rs0` joue la **base des réservations** (ne jamais perdre une réservation confirmée).
+
+| Partie | Conteneur | Ce qu'il fait concrètement | Ce que vous observez |
+|---|---|---|---|
+| 0.4 | `atlas` (`mongod`) | Stocke les 20 000 annonces Airbnb (collection `airbnb.listings`) et leurs embeddings | Des documents JSON aux champs variables |
+| 1 | `atlas` (`mongod`) | Recherche par **mots-clés** avec l'index texte classique (`$text`) | Les limites des mots-clés : synonymes, autres langues |
+| 2 | aucun | Le modèle d'IA tourne en Python sur la VM, pas dans la base | Ce qu'est un embedding |
+| 3 | `atlas` (`mongot`) | Construit l'**index vectoriel** (graphe HNSW) à partir du champ `embedding` | Un index qui se construit en arrière-plan, séparément de la base |
+| 4 et 5 | `atlas` (`mongot` + `mongod`) | `mongot` trouve les annonces **proches par le sens** (`$vectorSearch`), `mongod` enchaîne filtres et agrégations | Recherche sémantique contre mots-clés, pré-filtrage contre post-filtrage |
+| 6 | `atlas` (`mongot`) | Recherche **approchée** (HNSW) contre recherche **exacte** (tous les vecteurs) | Le compromis vitesse contre qualité |
+| 7 | `atlas` (`mongod` → `mongot`) | `mongot` recopie les écritures de `mongod` avec un petit retard | Un document visible par `find` mais pas encore par `$vectorSearch` |
+| 8 | `mongo1`, `mongo2`, `mongo3` | Stockent les réservations, en 3 copies ; vous arrêtez, tuez et isolez des nœuds (`docker stop`, `docker kill`, `docker network disconnect`) | Élection d'un nouveau primaire, écritures refusées ou perdues : le théorème CAP en vrai |
+
+Vous parlerez à `atlas` via `src/lab.py` (port 27017), et au replica set via `src/cap.py` (ports 27021 à 27023).
+
+> 💡 Les données sont stockées dans des **volumes** Docker, en dehors des conteneurs : un conteneur arrêté, tué ou relancé ne perd rien. Si la VM redémarre, relancez simplement `bash scripts/start.sh`.
 
 ### 0.4 Charger les annonces et leurs embeddings
 
