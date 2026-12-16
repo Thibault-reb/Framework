@@ -1,0 +1,89 @@
+--- 1.2
+annonces                         : 20000
+--- 1.3
+Popincourt                       : 1773
+< 100 € et >= 4 voyageurs        : 131
+chambre privée ou partagée       : 2096
+[
+  {
+    name: 'Par005 - Luxury Apartment in the Golden Triangle',
+    price: 21000
+  },
+  {
+    name: '1.75 Paris La Sève Appartement 3 chambres',
+    price: 14000
+  },
+  {
+    name: 'Apartment Georges Mandel',
+    price: 12062.5
+  }
+]
+sans prix ($exists: false)       : 8688
+prix null                        : 8688
+Wifi                             : 18239
+Wifi ET ascenseur ($all)         : 6105
+Wifi OU ascenseur ($in)          : 18747
+tableau exact [Wifi, Elevator]   : 0
+À vous : demande du client       : 348
+--- 1.4
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 1,
+  modifiedCount: 1,
+  upsertedCount: 0
+}
+{
+  _id: 11235220,
+  name: '60m² closed to the Eiffel Tower',
+  avis: [
+    {
+      auteur: 'Léa',
+      note: 5,
+      texte: 'Superbe vue !'
+    }
+  ],
+  price: 180,
+  vues: 1
+}
+--- 1.5
+[
+  {
+    _id: 'Élysée',
+    annonces: 413,
+    prix_moyen: 588.0099757869249,
+    prix_median: 355.33
+  },
+  {
+    _id: 'Louvre',
+    annonces: 279,
+    prix_moyen: 462.63336917562725,
+    prix_median: 337.67
+  },
+  {
+    _id: 'Palais-Bourbon',
+    annonces: 334,
+    prix_moyen: 486.9709880239521,
+    prix_median: 301
+  },
+  {
+    _id: 'Bourse',
+    annonces: 483,
+    prix_moyen: 402.0135817805383,
+    prix_median: 297.5
+  },
+  {
+    _id: 'Luxembourg',
+    annonces: 363,
+    prix_moyen: 426.6610192837466,
+    prix_median: 296.14
+  }
+]
+--- 2.2 Q1 (coordonnées dans le bon ordre, puis inversées)
+79 0
+--- 2.3 (index texte requis)
+« calme » : 1791
+« silencieux » : 1
+« quiet » : 5793
+« appartement » : 4720
+« appartements » : 4720

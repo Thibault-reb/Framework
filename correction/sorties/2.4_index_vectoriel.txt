@@ -1,0 +1,9 @@
+20000 annonces ont un embedding
+Document moyen : 6.1 Ko, dont vecteur : 4.8 Ko
+Index vector_index demandé à mongot
+  t+  0 s  status=PENDING
+  t+  3 s  status=BUILDING
+  t+  6 s  status=BUILDING
+  t+  9 s  status=BUILDING
+  t+ 12 s  status=BUILDING
+Index prêt en 15 s

@@ -1,0 +1,4 @@
+mongo1 CPU 2.47% RAM 156.4MiB / 3.697GiB
+mongo2 CPU 2.10% RAM 81.23MiB / 3.697GiB
+atlas CPU 4.42% RAM 1.795GiB / 3.697GiB
+mongo3 CPU 1.98% RAM 80.96MiB / 3.697GiB

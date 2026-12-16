@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Démarre les 4 conteneurs, attend qu'ils soient prêts et initialise le replica set.
-# Usage :  bash scripts/start.sh      (relançable sans risque)
+# Usage :  bash infra/start.sh      (relançable sans risque)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-docker compose up -d
+docker compose -f infra/docker-compose.yml up -d
 
 echo "Attente du conteneur atlas (MongoDB + moteur de recherche), jusqu'à 3 min..."
 timeout 180 bash -c 'until [ "$(docker inspect -f "{{.State.Health.Status}}" atlas)" = "healthy" ]; do sleep 3; done'

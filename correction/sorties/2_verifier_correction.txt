@@ -1,0 +1,38 @@
+Vérification de correction/recherche.py
+
+2.1 Les filtres
+  ✅ aucun critère -> filtre vide
+  ✅ requête du client : 348 annonces (vous : 348)
+  ✅ + Popincourt, Wifi ET Washer : 34 annonces (vous : 34)
+  ✅ rechercher_filtres renvoie un curseur
+  ✅ 5 résultats (vous : 5)
+  ✅ pas de champ embedding dans les résultats
+  ✅ triés par note puis par nombre d'avis, décroissants
+  ✅ 1er résultat : « Very nice apt near Latin Quarter… »
+
+2.2 Autour d'un lieu
+  ✅ 79 annonces à moins de 500 m de la tour Eiffel (vous : 79)
+  ✅ chaque résultat a une distance, croissante et <= 500 m
+  ✅ dont 3 à 150 € maximum (vous : 3)
+
+2.3 Mots-clés
+  ✅ rechercher_texte renvoie un curseur
+  ✅ « calme » : 1791 annonces (vous : 1791)
+  ✅ « calme » dans Popincourt : 212 annonces (vous : 212)
+  ✅ triés par score textScore décroissant
+
+2.4 Le sens
+  ✅ 5 résultats (vous : 5)
+  ✅ scores entre 0 et 1, décroissants
+  ✅ exact=True fonctionne et retrouve les mêmes 5 annonces
+  ✅ pré-filtrage : 10 résultats, tous dans Popincourt à <= 150 € (vous : 10)
+  ✅ similaires : 6 annonces, sans l'annonce elle-même (vous : 6)
+
+2.5 Les statistiques
+  ✅ total : 20000
+  ✅ par_type : Entire home/apt en tête avec 17800
+  ✅ par_quartier : 8 quartiers, Buttes-Montmartre en tête (2098)
+  ✅ par_prix : 8 tranches, 11312 annonces avec un prix (vous : 11312)
+  ✅ avec les critères du client : total 348 (vous : [{'n': 348}])
+
+Bilan : 25 ✅   0 ❌   0 fonction(s) à écrire ⏳

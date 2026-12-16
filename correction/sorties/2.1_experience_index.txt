@@ -1,0 +1,8 @@
+Annonces qui respectent le filtre : 285
+index                            étapes                                             clés   docs   ms
+1 aucun                          PROJECTION_SIMPLE ← SORT ← COLLSCAN                   0  20000   10
+2 {price}                        PROJECTION_SIMPLE ← SORT ← FETCH ← IXSCAN          3162   3162    8
+3 {quartier, prix}               PROJECTION_SIMPLE ← SORT ← FETCH ← IXSCAN           285    285    3
+4 {quartier, note, avis, prix}   LIMIT ← PROJECTION_SIMPLE ← FETCH ← IXSCAN           76     20    0
+(C) {prix, quartier}             PROJECTION_SIMPLE ← SORT ← FETCH ← IXSCAN          1991    285    5
+(fin) 4 remis en place           LIMIT ← PROJECTION_SIMPLE ← FETCH ← IXSCAN           76     20    0

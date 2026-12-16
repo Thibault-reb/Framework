@@ -1,0 +1,3 @@
+Insertion de test-1797439210 confirmée par MongoDB.
+find_one immédiat     : TROUVÉ
+$vectorSearch le trouve après 673 ms (11 essais)

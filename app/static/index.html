@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Airbnb Paris · TP MongoDB</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root { --rose: #e0475b; --encre: #222; --gris: #717171; --fond: #f7f7f7; --bord: #ddd; --vert: #2e7d4f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--encre); background: var(--fond); }
+  header { background: #fff; border-bottom: 1px solid var(--bord); padding: 12px 20px; position: sticky; top: 0; z-index: 1000; }
+  h1 { font-size: 18px; margin: 0 0 10px; color: var(--rose); }
+  h1 small { color: var(--gris); font-weight: normal; font-size: 13px; }
+  .ligne { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .ligne + .ligne { margin-top: 8px; }
+  input, select, button { font: inherit; padding: 7px 10px; border: 1px solid var(--bord); border-radius: 8px; background: #fff; }
+  #q { flex: 1; min-width: 260px; }
+  button.principal { background: var(--rose); color: #fff; border: none; padding: 8px 18px; cursor: pointer; font-weight: 600; }
+  label.case { display: inline-flex; gap: 4px; align-items: center; color: var(--gris); }
+  .champ { color: var(--gris); font-size: 12px; }
+  main { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(380px, 1fr); gap: 16px; padding: 16px 20px; }
+  #statut { padding: 0 20px; color: var(--gris); margin-top: 10px; }
+  .message { margin: 10px 20px 0; padding: 10px 14px; border-radius: 8px; }
+  .todo { background: #fff4e5; border: 1px solid #f0b060; }
+  .erreur { background: #fdecec; border: 1px solid #e8a0a0; }
+  .carte-annonce { background: #fff; border: 1px solid var(--bord); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; cursor: pointer; }
+  .carte-annonce:hover, .carte-annonce.active { border-color: var(--rose); }
+  .titre { font-weight: 600; }
+  .meta { color: var(--gris); font-size: 12px; }
+  .prix { float: right; font-weight: 600; }
+  .score { display: inline-block; background: #eef3ff; color: #2c4a9a; border-radius: 6px; padding: 0 6px; font-size: 12px; }
+  .desc { color: #444; font-size: 13px; margin: 4px 0; }
+  .petit-bouton { font-size: 12px; padding: 3px 8px; cursor: pointer; }
+  #carte { height: 380px; border-radius: 12px; border: 1px solid var(--bord); }
+  .panneau { background: #fff; border: 1px solid var(--bord); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+  .panneau h3 { margin: 0 0 8px; font-size: 14px; }
+  .plan-etapes { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .kpi { display: inline-block; margin: 4px 16px 4px 0; }
+  .kpi b { font-size: 18px; display: block; }
+  .barre { display: flex; align-items: center; gap: 8px; font-size: 12px; margin: 2px 0; }
+  .barre span:first-child { width: 150px; color: var(--gris); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .barre div { background: var(--rose); height: 10px; border-radius: 3px; opacity: .75; }
+  .cache { display: none; }
+  footer { color: var(--gris); font-size: 12px; padding: 0 20px 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Airbnb Paris <small>· une barre de recherche construite sur MongoDB (TP Big Data)</small></h1>
+  <div class="ligne">
+    <select id="mode" title="Type de recherche">
+      <option value="filtres">Filtres seuls</option>
+      <option value="texte">Mots-clés</option>
+      <option value="sens">Par le sens</option>
+      <option value="autour">Autour d'un lieu</option>
+    </select>
+    <input id="q" list="suggestions" placeholder="Choisissez d'abord un type de recherche">
+    <datalist id="suggestions"></datalist>
+    <select id="lieu" class="cache"></select>
+    <select id="rayon" class="cache">
+      <option value="300">300 m</option><option value="500" selected>500 m</option>
+      <option value="1000">1 km</option><option value="2000">2 km</option>
+    </select>
+    <button class="principal" id="go">Rechercher</button>
+  </div>
+  <div class="ligne">
+    <span class="champ">Prix max</span><input id="prix_max" type="number" min="0" step="10" style="width:90px" placeholder="€ / nuit">
+    <span class="champ">Quartier</span><select id="quartier"><option value="">Tous</option></select>
+    <span class="champ">Type</span><select id="type"><option value="">Tous</option></select>
+    <span class="champ">Voyageurs</span><input id="voyageurs_min" type="number" min="1" max="16" style="width:60px">
+    <span id="equipements"></span>
+  </div>
+</header>
+
+<div id="message"></div>
+<div id="statut"></div>
+
+<main>
+  <section>
+    <div id="similaires" class="cache"></div>
+    <div id="resultats"></div>
+  </section>
+  <section>
+    <div id="carte"></div>
+    <div class="panneau" id="plan">
+      <h3>Plan d'exécution MongoDB <span class="meta">(modes « Filtres seuls » et « Mots-clés »)</span></h3>
+      <div class="meta">Lancez une recherche.</div>
+    </div>
+    <div class="panneau" id="stats">
+      <h3>Statistiques sur toutes les annonces qui respectent les filtres</h3>
+      <div class="meta">Lancez une recherche.</div>
+    </div>
+  </section>
+</main>
+<footer id="etat"></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const carte = L.map("carte").setView([48.8566, 2.3422], 12);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+            {maxZoom: 19, attribution: "© OpenStreetMap"}).addTo(carte);
+let calque = L.layerGroup().addTo(carte), marqueurs = {}, meta = null;
+
+const echapper = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const euros = p => p == null ? "prix ?" : Math.round(p) + " €";
+
+async function api(url) {
+  const r = await fetch(url);
+  return r.json();
+}
+
+function criteres() {
+  const p = new URLSearchParams();
+  for (const id of ["prix_max", "quartier", "type", "voyageurs_min"]) if ($(id).value) p.set(id, $(id).value);
+  const eq = [...document.querySelectorAll("#equipements input:checked")].map(c => c.value);
+  if (eq.length) p.set("equipements", eq.join(","));
+  return p;
+}
+
+function afficherMessage(rep) {
+  if (rep.todo) $("message").innerHTML = `<div class="message todo">🛠️ <b>À implémenter</b> : ${echapper(rep.todo)}</div>`;
+  else if (rep.erreur) $("message").innerHTML = `<div class="message erreur">⚠️ ${echapper(rep.erreur)}</div>`;
+  return rep.todo || rep.erreur;
+}
+
+function carteAnnonce(d) {
+  let badge = "";
+  if (d.score != null) badge = `<span class="score">score ${d.score.toFixed(3)}</span>`;
+  if (d.distance != null) badge = `<span class="score">${Math.round(d.distance)} m</span>`;
+  const note = d.review_scores_rating != null ? `★ ${d.review_scores_rating} (${d.number_of_reviews || 0} avis)` : "pas d'avis";
+  return `<div class="carte-annonce" data-id="${d._id}">
+    <span class="prix">${euros(d.price)}</span>
+    <div class="titre">${echapper(d.name)}</div>
+    <div class="meta">${echapper(d.neighbourhood_cleansed)} · ${echapper(d.room_type)} · ${d.accommodates || "?"} voyageurs · ${note} ${badge}</div>
+    <div class="desc">${echapper(d.description)}…</div>
+    <button class="petit-bouton" data-similaires="${d._id}" data-nom="${echapper(d.name)}">Logements similaires (par le sens)</button>
+    ${d.listing_url ? `<a class="meta" href="${d.listing_url}" target="_blank">voir sur Airbnb</a>` : ""}
+  </div>`;
+}
+
+function placerSurLaCarte(docs, lieu) {
+  calque.clearLayers(); marqueurs = {};
+  const points = [];
+  for (const d of docs) {
+    if (!d.location) continue;
+    const [lon, lat] = d.location.coordinates;
+    marqueurs[d._id] = L.circleMarker([lat, lon], {radius: 7, color: "#e0475b", fillOpacity: .7})
+      .bindPopup(`<b>${echapper(d.name)}</b><br>${euros(d.price)}`).addTo(calque);
+    points.push([lat, lon]);
+  }
+  if (lieu) {
+    L.marker([lieu[1], lieu[0]]).bindPopup($("lieu").value).addTo(calque);
+    L.circle([lieu[1], lieu[0]], {radius: +$("rayon").value, color: "#2c4a9a", fill: false}).addTo(calque);
+    points.push([lieu[1], lieu[0]]);
+  }
+  if (points.length) carte.fitBounds(points, {padding: [30, 30], maxZoom: 16});
+}
+
+function afficherPlan(plan, ms) {
+  if (!plan) {
+    $("plan").innerHTML = `<h3>Plan d'exécution MongoDB</h3><div class="meta">Non affiché pour ce mode (pipeline d'agrégation). Durée côté serveur : ${ms} ms.</div>`;
+    return;
+  }
+  $("plan").innerHTML = `<h3>Plan d'exécution MongoDB</h3>
+    <div class="plan-etapes">${echapper(plan.etapes)}</div>
+    <div class="meta">Index utilisé : <b>${echapper(plan.index || "aucun")}</b></div>
+    <span class="kpi"><b>${plan.renvoyes}</b>documents renvoyés</span>
+    <span class="kpi"><b>${plan.cles_lues}</b>clés d'index lues</span>
+    <span class="kpi"><b>${plan.docs_lus}</b>documents lus</span>
+    <span class="kpi"><b>${plan.ms} ms</b>dans MongoDB</span>`;
+}
+
+function barres(liste, libelle, valeur, suffixe = () => "") {
+  const max = Math.max(1, ...liste.map(valeur));
+  return liste.map(x => `<div class="barre"><span>${echapper(libelle(x))}</span>
+    <div style="width:${Math.round(200 * valeur(x) / max)}px"></div><b>${valeur(x)}</b>${suffixe(x)}</div>`).join("");
+}
+
+async function chargerFacettes() {
+  const f = await api("/api/facettes?" + criteres());
+  if (f.todo || f.erreur) {
+    $("stats").innerHTML = `<h3>Statistiques</h3><div class="message ${f.todo ? "todo" : "erreur"}">${f.todo ? "🛠️ À implémenter : " : "⚠️ "}${echapper(f.todo || f.erreur)}</div>`;
+    return;
+  }
+  const total = f.total.length ? f.total[0].n : 0;
+  const tranches = ["0-50", "50-100", "100-150", "150-200", "200-300", "300-500", "500-1000", "1000+"];
+  const borne = {0: 0, 50: 1, 100: 2, 150: 3, 200: 4, 300: 5, 500: 6, 1000: 7};
+  $("stats").innerHTML = `<h3>Statistiques sur les <b>${total}</b> annonces qui respectent les filtres <span class="meta">(${f.ms} ms, un seul pipeline $facet)</span></h3>
+    <div class="meta">Par type de logement</div>${barres(f.par_type, x => x._id, x => x.n)}
+    <div class="meta" style="margin-top:8px">Par tranche de prix (€ / nuit)</div>${barres(f.par_prix, x => tranches[borne[x._id]] ?? x._id, x => x.n)}
+    <div class="meta" style="margin-top:8px">Quartiers les plus représentés (prix médian)</div>
+    ${barres(f.par_quartier, x => x._id, x => x.n, x => x.prix_median ? ` · ${Math.round(x.prix_median)} €` : "")}`;
+}
+
+async function rechercher() {
+  $("message").innerHTML = ""; $("similaires").classList.add("cache");
+  const p = criteres();
+  const mode = $("mode").value;
+  p.set("mode", mode); p.set("q", $("q").value);
+  if (mode === "autour") { p.set("lieu", $("lieu").value); p.set("rayon", $("rayon").value); }
+  $("statut").textContent = "Recherche…";
+  const rep = await api("/api/recherche?" + p);
+  chargerFacettes();
+  if (afficherMessage(rep)) { $("statut").textContent = ""; $("resultats").innerHTML = ""; return; }
+  $("statut").textContent = `${rep.resultats.length} résultats affichés · ${rep.ms} ms côté serveur`;
+  $("resultats").innerHTML = rep.resultats.map(carteAnnonce).join("") || "<p>Aucun résultat.</p>";
+  placerSurLaCarte(rep.resultats, rep.lieu);
+  afficherPlan(rep.plan, rep.ms);
+}
+
+async function montrerSimilaires(id, nom) {
+  const rep = await api("/api/similaires/" + id);
+  const zone = $("similaires");
+  zone.classList.remove("cache");
+  if (rep.todo || rep.erreur) {
+    zone.innerHTML = `<div class="message ${rep.todo ? "todo" : "erreur"}" style="margin:0 0 10px">${rep.todo ? "🛠️ À implémenter : " : "⚠️ "}${echapper(rep.todo || rep.erreur)}</div>`;
+    return;
+  }
+  zone.innerHTML = `<div class="panneau" style="margin:0 0 12px"><h3>Logements au sens proche de « ${echapper(nom)} »
+    <button class="petit-bouton" onclick="this.closest('#similaires').classList.add('cache')">fermer</button></h3>
+    ${rep.resultats.map(carteAnnonce).join("") || "<p>Aucun : l'index vectoriel existe-t-il ?</p>"}</div>`;
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+
+function adapterAuMode() {
+  const mode = $("mode").value;
+  $("lieu").classList.toggle("cache", mode !== "autour");
+  $("rayon").classList.toggle("cache", mode !== "autour");
+  $("q").classList.toggle("cache", mode === "filtres" || mode === "autour");
+  $("q").placeholder = mode === "sens" ? "Choisissez une requête dans la liste (vecteurs fournis)" : "Mots-clés, ex. : calme balcon";
+  $("suggestions").innerHTML = mode === "sens" ? meta.requetes_sens.map(r => `<option value="${echapper(r)}">`).join("") : "";
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-similaires]");
+  if (b) { e.stopPropagation(); return montrerSimilaires(b.dataset.similaires, b.dataset.nom); }
+  const c = e.target.closest(".carte-annonce");
+  if (c && marqueurs[c.dataset.id]) {
+    document.querySelectorAll(".carte-annonce.active").forEach(x => x.classList.remove("active"));
+    c.classList.add("active");
+    marqueurs[c.dataset.id].openPopup();
+    carte.panTo(marqueurs[c.dataset.id].getLatLng());
+  }
+});
+$("go").onclick = rechercher;
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") rechercher(); });
+$("mode").onchange = adapterAuMode;
+
+(async () => {
+  meta = await api("/api/meta");
+  $("quartier").innerHTML += meta.quartiers.map(q => `<option>${echapper(q)}</option>`).join("");
+  $("type").innerHTML += meta.types.map(t => `<option>${echapper(t)}</option>`).join("");
+  $("lieu").innerHTML = meta.lieux.map(l => `<option>${echapper(l)}</option>`).join("");
+  $("equipements").innerHTML = meta.equipements.map(e =>
+    `<label class="case"><input type="checkbox" value="${echapper(e)}">${echapper(e)}</label>`).join(" ");
+  const recherche = Object.entries(meta.index_recherche).map(([n, s]) => `${n} (${s})`).join(", ") || "aucun";
+  $("etat").innerHTML = `Version : <b>${meta.version}</b> · ${meta.annonces} annonces · index : ${meta.index.join(", ")} · index de recherche : ${recherche}`;
+  // Une recherche peut être préremplie par l'URL, ex. : /?mode=sens&q=quiet%20flat&prix_max=150
+  const url = new URLSearchParams(location.search);
+  for (const id of ["mode", "q", "prix_max", "quartier", "type", "voyageurs_min", "lieu", "rayon"])
+    if (url.get(id)) $(id).value = url.get(id);
+  for (const e of (url.get("equipements") || "").split(","))
+    document.querySelectorAll(`#equipements input[value="${e}"]`).forEach(c => c.checked = true);
+  adapterAuMode();
+  if (url.get("mode")) rechercher();
+})();
+</script>
+</body>
+</html>

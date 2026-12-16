@@ -1,0 +1,100 @@
+
+### « appartement silencieux »
+--- mots-clés
+  1. [1.500]      ? | Buttes-Montmartre  | Cozy appartement in the 18th district
+       The appartement is located in the 18th district close to Montmartre with easy access to tourist
+  2. [1.454]  181 € | Vaugirard          | Appartement near Tour Eiffel
+       The appartement is located 10 minuts away from champ de Mars in a secured building near transpo
+  3. [1.431]   71 € | Buttes-Montmartre  | Joli Appartement Paris 18
+       One bedroom appartement in Paris 18 close to the center by public transportations or a 10 min b
+  4. [1.377]      ? | Passy              | Appartement classique, quartier elegant et vivant
+       Appartement typiquement parisien calme, lumineux et confortable. Quartier vivant, élégant, comm
+  5. [1.374]      ? | Popincourt         | Cosy appartement center of Paris
+       A very cosy appartement, well located in the city center of Paris and easy to access The neighb
+--- sens
+  1. [0.849]      ? | Observatoire       | 2 pièces, très calme au pied du parc montsouris
+       -The calm of this apartment is the key word, just under the roofs, a small bedroom on the court
+  2. [0.847]  136 € | Panthéon           | Appartement très calme à deux pas de la rue  Monge
+       The apartment overlooks a quiet courtyard. It has been refurbished: double glazed and tilt-and-
+  3. [0.842]  252 € | Vaugirard          | Studio au calme refait à neuf - Necker
+       Quiet apartment, fully renovated with quality materials It will seduce you with its calm and te
+  4. [0.842]      ? | Ménilmontant       | Appartement entier 2 pièces calme et lumineux
+       Quiet and bright apartment of 32 m² including: - A living room with open kitchen (oven, microwa
+  5. [0.842]  188 € | Passy              | Av Foch avec ascenseur
+       Very quiet and secure. This 40 m2 apartment includes a bedroom, kitchen and separate laundry ro
+
+### « quiet flat near a park »
+--- mots-clés
+  1. [3.256]  362 € | Batignolles-Moncea | Flat  in the heart of the 17th district near le Pa
+       The space This apartment is located in the heart of the 17th district near le Parc Monceau. The
+  2. [3.181]      ? | Buttes-Montmartre  | Quiet Flat near Montmartre
+       Cute and very quiet place to stay, 10 minutes walking from Montmartre and its surroundings. Our
+  3. [2.986]      ? | Buttes-Chaumont    | Cosy modern flat near Canal
+       Our 2 bedrooms flat in central Paris is perfect for a family or to visit the city, as well as b
+  4. [2.953]      ? | Buttes-Montmartre  | Charming and quiet 2-room flat near Montmartre
+       The space The apartment is a 2-room flat of 35m2 with a living room, a bedroom (bed 140cm x 200
+  5. [2.906]  432 € | Batignolles-Moncea | Lovely flat in Paris, near Montmartre (4 bedrooms)
+       Our 4 bedroom-appartment (95 square meters) is a duplex located in the heart of the Batignolles
+--- sens
+  1. [0.825]      ? | Buttes-Chaumont    | Bright flat on green courtyard
+       The flat is very warm, in a central district and very nice and friendly area (5minutes from rth
+  2. [0.805]      ? | Ménilmontant       | Quiet and charming flat
+       This flat is located in the 20th district, north-east dowtown Paris, near Place Gambetta, 5 mn 
+  3. [0.803]      ? | Ménilmontant       | Large renovated flat + car park
+       Calm and luminous flat with spacious living room and 2 bedrooms Very close to public transporta
+  4. [0.801]  409 € | Panthéon           | Very quiet place in front of Val de Grace
+       A very quiet flat in the Latin Quarter, between Jardin du Luxembourg and Mouffetard street, and
+  5. [0.799]      ? | Popincourt         | quiet flat/animated neighborhood
+       In the animated neighbourhood of Parmentier/Oberkampf, where you can find a lot of bars, cheap 
+
+### « idéal pour télétravailler »
+--- mots-clés
+  1. [1.394]   91 € | Buttes-Montmartre  | Studio calme idéal pour couple.
+       The studio is located inside a courtyard on the ground floor. It offers extraordinary calm. Ide
+  2. [1.373]      ? | Observatoire       | Appartement 3 pièces, idéal famille
+       Apartment near Denfert-Rochereau, quiet and central area, very well connected by public transpo
+  3. [1.370]  372 € | Popincourt         | Notre superbe duplex à République - idéal enfants!
+       Beautiful duplex apartment on the 5th & 6th floors overlooking the rooftops of Paris. High ceil
+  4. [1.350]      ? | Gobelins           | Large T3 in Paris - Ideal for families or friends
+       Enjoy a spacious apartment in Paris, ideal for families or friends (up to 6 people). Comfortabl
+  5. [1.342]  128 € | Luxembourg         | Rare flat, Saint-Germain-des-Prés, ideal location
+       The apartment is ideally located, calm, comfortable and well equipped. The neighbourhood is saf
+--- sens
+  1. [0.782]      ? | Entrepôt           | Bel appartement de 48m2 près republique
+       Wifi Excellent ...... Superb 48m2 apartment, 1 bedroom equipped with a large bed, living room e
+  2. [0.778]      ? | Buttes-Chaumont    | Studio Télégraphe 30m2
+       My place is close to Buttes Chaumont. You'll love my place because of the brightness. My place 
+  3. [0.778]  127 € | Gobelins           | Studio tout confort dans rue tranquille
+       ⚠️ No Wi-Fi – No TV Channels ⚠️ Feel right at home in this small studio in the 13th arrondissem
+  4. [0.775]  183 € | Reuilly            | 2 pièces cosy avec balcon Nation-Bois de Vincennes
+       You will appreciate: complete, modern and functional equipment, the light of a 3rd floor, not o
+  5. [0.770]      ? | Entrepôt           | B2COZY ENTIRE APT rue Bichat CenterParis FAST WIFI
+       ENTIRE APT FOR YOU ALONE, PRIVATE BATHROOM, PRIVATE KITCHEN, fully equipped kitchen with washin
+
+### « Montmartre »
+--- mots-clés
+  1. [1.898]      ? | Buttes-Montmartre  | expérience Montmartre / Montmartre experience
+       Located just a short walk from Montmartre and a short walk from the Sacré-Cœur, this charming 3
+  2. [1.769]   81 € | Buttes-Montmartre  | Montmartre
+       This cute studio is located on the ground floor in the very pleasant area of Montmartre and can
+  3. [1.625]  223 € | Opéra              | Midnight in Paris Montmartre
+       Nestling in the heart of Montmartre, you will be charmed by this fully renovated and equipped f
+  4. [1.593]  261 € | Buttes-Montmartre  | Super appartement à Montmartre
+       Very comfortable apartment in the middle of Paris overlooking 11 hectares of greenery (Montmart
+  5. [1.584]      ? | Buttes-Montmartre  | T2 lumineux à Montmartre
+       Beautiful 1 bedroom near Montmartre and Olympic sites 2 rooms at the foot of Montmartre and clo
+--- sens
+  1. [0.878]      ? | Buttes-Montmartre  | Charming nest in the heart of Montmartre
+       Welcome to this small and cosy brand new flat in the heart of Montmartre. A lovely 30m2 flat a 
+  2. [0.876]      ? | Buttes-Montmartre  | Superbe appartement d'artistes à Montmartre
+       Enjoy a stylish, central and peaceful place in Montmartre, in the heart of a lively area.
+  3. [0.866]  302 € | Buttes-Montmartre  | Montmartre • appartement lumineux et confortable
+       Enjoy a cozy and fully equipped apartment, ideally located in the iconic Montmartre district, w
+  4. [0.863]  249 € | Buttes-Montmartre  | Fabulous studio in the heart of old Montmartre
+       In the heart of historic Montmartre, on its prettiest street & overlooking a small bucolic gard
+  5. [0.857]      ? | Buttes-Montmartre  | Modern & romantic place in Montmartre
+       This apartment brightened up by an architect is located at the beginning of Montmartre hill, 8 
+
+Pré-filtrage : 20 résultats / post-filtrage : 1
+« appartement avec ascenseur » / « appartement sans ascenseur » : 6/20 en commun
+« logement avec animaux acceptés » / « logement où les animaux sont interdits » : 7/20 en commun

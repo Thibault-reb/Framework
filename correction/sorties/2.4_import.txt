@@ -1,0 +1,2 @@
+20000 embeddings importés depuis data/embeddings.npz
+0 annonces sans embedding

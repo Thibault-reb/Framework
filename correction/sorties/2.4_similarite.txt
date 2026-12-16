@@ -1,0 +1,10 @@
+Forme : (5, 384)   début du vecteur 0 : [ 0.142  0.01  -0.003  0.032  0.09   0.015]
+Longueur de chaque vecteur : [1. 1. 1. 1. 1.]
+
+Similarité cosinus (1 = même sens, 0 = sans rapport)
+            0      1      2      3      4
+   0     1.00   0.78   0.57   0.47   0.10   appartement au calme, loin du bruit
+   1     0.78   1.00   0.67   0.32   0.09   logement silencieux
+   2     0.57   0.67   1.00   0.21   0.13   quiet flat
+   3     0.47   0.32   0.21   1.00   0.19   studio en plein cœur de Pigalle, très animé
+   4     0.10   0.09   0.13   0.19   1.00   recette de la tarte aux pommes
