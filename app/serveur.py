@@ -7,7 +7,7 @@ une fonction de app/recherche.py, celle que VOUS écrivez : tant qu'elle n'est p
   python app/serveur.py                -> http://localhost:8000 (votre version)
   python app/serveur.py --correction   -> la version de l'enseignant (correction/)
 
-Depuis votre PC :  ssh -L 8000:localhost:8000 ubuntu@<IP_DE_LA_VM>, puis ouvrez
+Depuis votre PC :  ssh -i key.pem -L 8000:localhost:8000 ubuntu@<IP_FLOTTANTE>, puis ouvrez
 http://localhost:8000 dans votre navigateur.
 """
 import sys
@@ -156,6 +156,6 @@ def api_similaires(listing_id):
 
 if __name__ == "__main__":
     print(f"Version : {'CORRECTION' if '--correction' in sys.argv else 'étudiant (app/recherche.py)'}")
-    print("Ouvrez http://localhost:8000 (depuis votre PC : ssh -L 8000:localhost:8000 ubuntu@<IP>)")
+    print("Ouvrez http://localhost:8000 (depuis votre PC : ssh -i key.pem -L 8000:localhost:8000 ubuntu@<IP_FLOTTANTE>)")
     # use_reloader : le serveur redémarre tout seul quand vous enregistrez recherche.py
     app.run(host="0.0.0.0", port=8000, debug=False, use_reloader=True)

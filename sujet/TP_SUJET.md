@@ -80,65 +80,77 @@ Les explications détaillées du code fourni sont en **annexe A**, le dépannage
 
 | Composant | Ce que c'est | À quoi il sert dans le TP |
 |---|---|---|
-| **Docker / Docker Compose** | Lance des logiciels dans des conteneurs isolés, décrits dans `infra/docker-compose.yml` | Avoir exactement les mêmes versions de MongoDB que tout le monde, et simuler 3 serveurs sur une seule VM |
 | **Conteneur `atlas`** | Image officielle `mongodb-atlas-local:9.0` : deux processus, `mongod` et `mongot` | La base des parties 1 et 2 |
 | **`mongod`** | Le serveur de base de données MongoDB | Stocker les documents, exécuter les requêtes, maintenir les index classiques |
 | **`mongot`** | Le moteur de recherche de MongoDB (basé sur Apache Lucene) | Maintenir l'index **vectoriel** de la partie 2.4 |
 | **`mongo1`, `mongo2`, `mongo3`** | Trois serveurs `mongod` qui forment un **replica set** (`rs0`) : trois copies des mêmes données | Provoquer des pannes à la partie 3 |
 | **`mongosh`** | Le shell de MongoDB (JavaScript), déjà présent dans les conteneurs | Explorer et interroger la base à la main (partie 1) |
-| **`.venv`** | Un environnement Python avec `pymongo` (le pilote MongoDB), `pandas`, `numpy`, `flask` | Charger les données, faire tourner le serveur web |
 | **`app/serveur.py` + `app/static/index.html`** | Un petit serveur web et la page de la barre de recherche (fournis) | **Visualiser** ce que font vos requêtes : résultats, carte, plan d'exécution, statistiques |
 | **`app/recherche.py`** | Le moteur de recherche : **c'est le fichier que vous écrivez** | Le cœur de la partie 2 |
 | **`app/verifier.py`** | Des tests automatiques (fournis) | Savoir si vos fonctions donnent les bons résultats |
 
 ### 0.2 Créer la VM
 
-Dans l'interface OpenStack, lancez une instance avec :
+Dans l'interface OpenStack, faites les étapes **dans cet ordre** :
+
+**1. Créer un groupe de sécurité qui autorise SSH.** Par défaut, OpenStack bloque toutes les connexions entrantes vers une VM.
+*Réseau → Groupes de sécurité → Créer un groupe de sécurité* (par exemple `ssh`), puis *Gérer les règles → Ajouter une règle* : règle **SSH** (TCP, port 22), entrée (*Ingress*).
+
+**2. Lancer l'instance.** *Calcul → Instances → Lancer une instance* :
 
 | Paramètre | Valeur |
 |---|---|
 | Image | `ubuntu-24.04` |
-| Flavor | **4 vCPU, 8 Go de RAM** minimum (par exemple `m1.large`), disque ≥ 30 Go |
-| Paire de clés | la vôtre |
-| Groupe de sécurité | SSH (port 22) ouvert |
+| Gabarit (*flavor*) | un gabarit INSA d'au moins **4 vCPU et 8 Go de RAM**, par exemple `insa-jumbo` |
+| Réseau | votre réseau privé |
+| Groupe de sécurité | celui de l'étape 1 (`ssh`) |
+| Paire de clés | la vôtre (gardez le fichier `.pem` téléchargé à sa création) |
 
-Associez une IP flottante. Connectez-vous **avec un tunnel** vers le port 8000, qui servira au front :
+**3. Relier votre réseau à la passerelle.** Sans cela, OpenStack refusera d'associer une IP flottante à la VM, car son réseau privé n'a aucune sortie vers l'extérieur.
+*Réseau → Routeurs → Créer un routeur* en choisissant le **réseau externe** comme passerelle, puis, dans ce routeur, *Interfaces → Ajouter une interface* sur le sous-réseau de votre VM.
+
+**4. Associer une IP flottante.** Dans la liste des instances, menu de votre VM → *Associer une IP flottante* → `+` pour en allouer une, puis *Associer*.
+
+**5. Se connecter, avec la clé et avec un tunnel** vers le port 8000, qui servira au front :
 
 ```bash
-ssh -L 8000:localhost:8000 ubuntu@<IP_DE_LA_VM>
+chmod 400 key.pem                  # une seule fois (Linux / macOS) : SSH refuse une clé lisible par tous
+ssh -i key.pem -L 8000:localhost:8000 ubuntu@<IP_FLOTTANTE>
 ```
 
-> 💡 Le tunnel fait suivre le port 8000 de votre PC vers le port 8000 de la VM : votre navigateur pourra ouvrir `http://localhost:8000` comme si le serveur tournait chez vous, sans ouvrir de port sur Internet. Avec **VS Code Remote - SSH**, c'est automatique (onglet « Ports »). Vous aurez besoin de **deux terminaux** : ouvrez deux sessions SSH, ou utilisez `tmux`.
+> **À quoi sert `-L 8000:localhost:8000` ?** Plus tard, un serveur web tournera **sur la VM**, sur son port 8000. Grâce à cette option, quand vous ouvrez `http://localhost:8000` dans le navigateur de **votre PC**, vous accédez en réalité au port 8000 **de la VM** : SSH fait passer la connexion par le tunnel. Vous n'avez donc aucun port à ouvrir sur la VM, à part SSH. Le tunnel ne fonctionne que tant que cette session SSH est ouverte.
+>
+> Vous aurez besoin de **deux terminaux** sur la VM : ouvrez une deuxième session SSH (la même commande), ou utilisez `tmux`.
 
-### 0.3 Installer l'environnement (≈ 5 min, lancez-le tout de suite)
+### 0.3 Installer l'environnement
 
-📋
+
 ```bash
-git clone <URL_DU_DEPOT> tp-mongo
+git clone https://github.com/Thibault-reb/Framework.git tp-mongo
 cd tp-mongo
 bash infra/setup_vm.sh
 ```
 
-> 💡 Le script installe Docker, crée l'environnement Python `.venv` et télécharge les images Docker (≈ 3,4 Go). Lisez l'**annexe A.1** pendant qu'il tourne : vous devez comprendre ce que vous lancez.
+> Pendant que le script tourne, lisez l'**annexe A.1** pour comprendre ce qu'il fait.
 
-Quand il a fini, **déconnectez-vous et reconnectez-vous** (pour utiliser `docker` sans `sudo`) :
+Quand le script affiche `Installation terminée.`, **déconnectez-vous puis reconnectez-vous** :
 
 ```bash
 exit
-ssh -L 8000:localhost:8000 ubuntu@<IP_DE_LA_VM>
+ssh -i key.pem -L 8000:localhost:8000 ubuntu@<IP_FLOTTANTE>
 cd tp-mongo
 ```
 
 ### 0.4 Démarrer les conteneurs
 
-📋
+
 ```bash
 bash infra/start.sh
 ```
 
-> 💡 Le script démarre les 4 conteneurs, attend que `atlas` soit prêt, puis **initialise le replica set** : il dit à `mongo1`, `mongo2` et `mongo3` qu'ils forment un groupe et que `mongo1` est le primaire préféré (annexe A.2).
+> Le script démarre les 4 conteneurs, attend que `atlas` soit prêt, puis **initialise le replica set** (annexe A.2).
 
-✔️ Vous devez obtenir à la fin :
+Vous devez obtenir à la fin :
 ```
   mongo1:27021  PRIMARY
   mongo2:27022  SECONDARY
@@ -148,129 +160,152 @@ Tout est prêt.
 
 ### 0.5 Charger les annonces
 
-📋
 ```bash
-source .venv/bin/activate          # à refaire dans chaque nouveau terminal
+source .venv/bin/activate          
 python src/prepare_data.py
 ```
 
-> 💡 Le script lit le fichier CSV d'Inside Airbnb, tire 20 000 annonces, **transforme chaque ligne en document** (nettoyage des types, tableau d'équipements, point GPS) et les insère dans la collection `airbnb.listings` du conteneur `atlas` (annexe A.3).
+> 💡 Dans MongoDB, chaque annonce est stockée sous la forme d'un **document** : un objet au format JSON, avec des champs et leurs valeurs, par exemple `{"name": "Studio Montmartre", "price": 80, "amenities": ["Wifi", "Kitchen"]}`. Les documents sont rangés dans une **collection**, ici `airbnb.listings`. C'est l'équivalent d'une ligne dans une table SQL, en plus souple. Pour comprendre ce que fait le script, lisez l'**annexe A.3**.
 
-✔️ Vous devez voir `20000 annonces chargées dans airbnb.listings`, puis un exemple de document.
+Vous devez voir `20000 annonces chargées dans airbnb.listings`, puis un exemple de document.
 
-❓ **Questions**
+**Question**
 
-1. Ouvrez [src/prepare_data.py](../src/prepare_data.py). Dans le CSV d'origine, le prix est la chaîne `"$1,234.00"` et les équipements sont une chaîne qui contient une liste JSON. Que devient chacun de ces champs dans MongoDB, et pourquoi est-ce indispensable pour la suite ?
-2. Le script n'ajoute le champ `price` **que s'il existe**. Comment s'appelle cette propriété des bases documentaires ? Quel serait l'équivalent en SQL ?
+Dans le fichier CSV, le prix est du texte ("$1,234.00"). Le script le transforme en nombre (1234.0). Pourquoi ? Donnez un exemple de recherche qui ne marcherait pas si le prix restait du texte.
 
 ---
 
 ## Partie 1 : découvrir MongoDB (30 min)
 
-### 1.1 MongoDB en deux pages (lecture, 7 min)
+### 1.1 MongoDB en résumé
 
-**Ce que c'est.** MongoDB est une base de données **orientée documents**. Une **base** contient des **collections** (l'équivalent des tables), qui contiennent des **documents** (l'équivalent des lignes). Un document est un objet JSON, stocké en binaire (**BSON**, qui ajoute des types : entiers 64 bits, dates, binaire…). Deux documents d'une même collection n'ont pas besoin d'avoir les mêmes champs : il n'y a **pas de schéma imposé**. Une valeur peut elle-même être un document (**sous-document**) ou une liste (**tableau**).
+Vous venez de charger 20 000 annonces : chacune est devenue un **document**. C'est pour cela qu'on dit que MongoDB est une base de données **orientée documents**.
 
+MongoDB s'organise comme une base SQL, mais avec d'autres noms :
+
+| En SQL | Dans MongoDB | Dans ce TP |
+|---|---|---|
+| base de données | base de données | `airbnb` |
+| table | **collection** | `listings` |
+| ligne | **document** | une annonce |
+
+La différence tient à ce que peut contenir un document. Une ligne SQL est une suite de valeurs simples, toutes définies à l'avance. Un document, lui, est un objet JSON :
+
+- une valeur peut être une **liste** (comme les équipements d'une annonce) ou un autre objet (un **sous-document**, comme sa position GPS) ;
+- deux documents d'une même collection n'ont pas besoin d'avoir les mêmes champs : il n'y a **pas de schéma imposé**. Une annonce sans prix n'a tout simplement pas de champ `price`.
+
+Voici la même annonce stockée dans les deux mondes.
+
+**En SQL** : il faut 3 tables, et 2 jointures pour relire une annonce complète.
+
+```sql
+listings          (id, name, price, lat, lon)
+amenities         (id, label)
+listing_amenities (listing_id, amenity_id)   -- relie chaque annonce à ses équipements
 ```
- SQL (relationnel)                              MongoDB (documents)
- listings(id, name, price, lat, lon)            { _id: 11235220,
- amenities(id, label)                              name: "60m² closed to the Eiffel Tower",
- listing_amenities(listing_id, amenity_id)         price: 180,                      ← absent si inconnu
- → 3 tables, 2 jointures pour relire              amenities: ["Wifi", "Washer"],   ← tableau
-   une annonce complète                            location: { type: "Point",       ← sous-document
-                                                               coordinates: [2.29, 48.85] } }
-                                                → 1 document, lu en une seule fois
+
+**Dans MongoDB** : 1 seul document, lu en une seule fois.
+
+```js
+{
+  _id: 11235220,
+  name: "60m² closed to the Eiffel Tower",
+  price: 180,                       // champ absent si le prix est inconnu
+  amenities: ["Wifi", "Washer"],    // un tableau
+  location: {                       // un sous-document
+    type: "Point",
+    coordinates: [2.29, 48.85]
+  }
+}
 ```
 
 **Ses atouts, et ce qui le rend intéressant en Big Data :**
 
 | Atout | Ce que ça veut dire | Où vous le verrez |
 |---|---|---|
-| **Modèle flexible** | On stocke l'objet tel qu'il est utilisé par l'application, champs absents, tableaux, sous-documents compris ; on ajoute un champ sans migration | Parties 1.2, 1.4, 2.4 |
-| **Requêtes riches** | Filtres sur n'importe quel champ, y compris dans les tableaux et sous-documents ; géographie ; texte ; vecteurs | Parties 1.3, 2.1 à 2.4 |
-| **Index** | Arbres B (comme en SQL), index géographiques `2dsphere`, index texte, index vectoriels : on ne lit que les documents utiles | Partie 2.1 |
-| **Pipeline d'agrégation** | Des étapes enchaînées (`$match`, `$group`, `$sort`…) exécutées **dans** la base, près des données | Parties 1.5, 2.5 |
-| **Réplication** | Un **replica set** : un primaire qui reçoit les écritures, des secondaires qui en gardent une copie, une élection automatique si le primaire tombe | Partie 3 |
-| **Sharding** | Pour dépasser la capacité d'un serveur : la collection est **découpée** entre plusieurs replica sets selon une **clé de partitionnement** (*shard key*) ; un routeur (`mongos`) envoie chaque requête au bon morceau | Non manipulé ici (questions) |
+| **Modèle flexible** | On stocke l'objet tel qu'il est utilisé par l'application, champs absents, tableaux, sous-documents compris ; on ajoute un champ sans migration | Parties 1.2, 1.3, 2.4 |
+| **Requêtes riches** | Filtres sur n'importe quel champ, y compris dans les tableaux et sous-documents ; géographie ; texte ; vecteurs | Parties 1.2, 2.1 à 2.4 |
+| **Index** | Comme l'index à la fin d'un livre : au lieu de lire les 20 000 annonces pour trouver celles à moins de 150 €, MongoDB consulte une liste triée par prix et va directement aux bonnes. Il existe des index pour les nombres et le texte, mais aussi pour les positions GPS et pour la recherche par le sens | Parties 2.1 à 2.4 |
+| **Pipeline d'agrégation** | Des étapes enchaînées (`$match`, `$group`, `$sort`…) exécutées **dans** la base, près des données | Parties 1.4, 2.5 |
+| **Réplication** | Les données sont copiées sur plusieurs serveurs (un **replica set**). Si l'un tombe en panne, un autre prend le relais automatiquement et le site continue de fonctionner | Partie 3 |
 
-**Sa place par rapport au cours.** HDFS stocke des **fichiers** et MapReduce / Spark les **parcourent en entier** pour des analyses en lot (*batch*) : excellent pour calculer sur des téraoctets, pas pour répondre en 20 ms à un client qui tape une recherche. MongoDB est une **base opérationnelle** : elle répond à des requêtes ponctuelles, très nombreuses, en lisant **seulement** les documents utiles grâce aux index, et accepte des écritures en continu. Les deux se complètent souvent : MongoDB sert l'application, Spark analyse l'historique (il existe un connecteur Spark pour MongoDB).
+MongoDB est fait pour servir une application en direct : répondre en quelques millisecondes à des milliers de recherches, comme celles des visiteurs d'un site, et enregistrer en continu les nouvelles annonces ou les réservations. Grâce aux index, chaque recherche ne lit que les documents utiles, même dans une très grande collection.
 
-**Son angle CAP.** Un replica set n'a qu'**un seul primaire** qui accepte les écritures. S'il est coupé de la majorité, les écritures s'arrêtent jusqu'à l'élection d'un nouveau primaire : par défaut, MongoDB choisit la **cohérence (C)** plutôt que la **disponibilité (A)**. Mais chaque requête peut déplacer ce curseur (*write concern*, *read preference*). Vous le vérifierez à la partie 3.
+Dans un replica set de 3 serveurs, un seul serveur, le **primaire**, accepte les écritures. Pour le rester, il doit pouvoir communiquer avec la majorité des autres serveurs. S'il ne peut pas, par exemple à cause d'une coupure réseau, il arrête d'accepter les écritures et les autres serveurs doivent élire un nouveau primaire. Pendant ce temps, le site ne peut plus écrire : par défaut, MongoDB préfère la **cohérence** à la **disponibilité**. Ce choix se règle requête par requête. Vous le vérifierez à la partie 3.
 
-### 1.2 Premier contact (5 min)
+### 1.2 Premier contact et requêtes
 
-Ouvrez le shell de MongoDB dans votre **premier terminal**, et gardez-le ouvert pour les parties 1 et 2 :
+Dans le terminal connecté à la VM, ouvrez le shell de MongoDB. Gardez-le ouvert pour les parties 1 et 2 :
 
-📋
 ```bash
 docker exec -it atlas mongosh airbnb
 ```
 
-📋 Dans `mongosh` :
+Commencez par regarder ce que contient la base :
 ```js
 show collections
 db.listings.countDocuments({})
 db.listings.findOne()
 ```
 
-❓ **Questions**
+Pour chercher des annonces, deux commandes suffisent :
 
-1. Repérez dans le document affiché : un texte, un nombre, un **tableau**, un **sous-document**. Combien de tables faudrait-il en SQL pour stocker ce même document sans perte ?
-2. Que contient `_id` ? Que se passerait-il si on insérait deux documents avec le même `_id` ?
+- `countDocuments(filtre)` **compte** les annonces qui respectent le filtre ;
+- `find(filtre, projection)` les **affiche**. La projection, facultative, choisit les champs à montrer.
 
-### 1.3 Interroger des documents (10 min)
+Le filtre décrit ce que l'on cherche, sous la forme d'un petit document :
 
-`find(filtre, projection)` renvoie des documents, `countDocuments(filtre)` les compte. Un filtre est lui-même un document : `{champ: valeur}` pour une égalité, `{champ: {$opérateur: valeur}}` sinon ([liste des opérateurs](https://www.mongodb.com/docs/manual/reference/operator/query/)).
+- `{room_type: "Private room"}` : le champ doit valoir exactement cette valeur ;
+- `{price: {$lt: 100}}` : pour toute autre condition, on utilise un **opérateur**, qui commence par `$`. Ici `$lt` signifie « inférieur à » (*less than*). La [liste des opérateurs](https://www.mongodb.com/docs/manual/reference/operator/query/) est dans la documentation.
 
-📋
+
 ```js
 db.listings.countDocuments({neighbourhood_cleansed: "Popincourt"})
 db.listings.countDocuments({price: {$lt: 100}, accommodates: {$gte: 4}})
 db.listings.countDocuments({room_type: {$in: ["Private room", "Shared room"]}})
 db.listings.find({price: {$exists: true}}, {_id: 0, name: 1, price: 1}).sort({price: -1}).limit(3)
-```
-
-🔮 **Prédiction** : 43 % des annonces n'ont pas de champ `price`. `{price: {$exists: false}}` et `{price: null}` donnent-ils le même nombre ? Et sur le tableau `amenities`, que renvoie `{amenities: "Wifi"}` ?
-
-📋
-```js
-db.listings.countDocuments({price: {$exists: false}})
-db.listings.countDocuments({price: null})
 db.listings.countDocuments({amenities: "Wifi"})
 db.listings.countDocuments({amenities: {$all: ["Wifi", "Elevator"]}})
 db.listings.countDocuments({amenities: {$in: ["Wifi", "Elevator"]}})
 db.listings.countDocuments({amenities: ["Wifi", "Elevator"]})
 ```
 
-🛠️ **À vous** (4 min) : comptez les annonces qui répondent à la demande du client, sans la partie « près de la tour Eiffel » : **logement entier** (`room_type: "Entire home/apt"`), **au moins 4 voyageurs**, avec **lave-linge** (`"Washer"`), à **150 € maximum**.
-✔️ Vous devez trouver **348** annonces. Gardez votre filtre : vous le traduirez en Python à la partie 2.1.
+**À vous de jouer** : comptez les annonces qui répondent à la demande du client, sans la partie « près de la tour Eiffel » : **logement entier** (`room_type: "Entire home/apt"`), **au moins 4 voyageurs**, avec **lave-linge** (`"Washer"`), à **150 € maximum**.
+Vous devez trouver **348** annonces. Gardez votre filtre : vous le traduirez en Python à la partie 2.1.
 
-### 1.4 Écrire (4 min)
+### 1.3 Écrire
 
-📋 Une seule mise à jour peut modifier un champ, incrémenter un compteur et ajouter un élément à un tableau, même si ces champs n'existaient pas :
+Le site évolue : on veut maintenant afficher le **nombre de vues** de chaque annonce et les **avis** des voyageurs. Aucune annonce n'a encore ces champs. En SQL, il faudrait d'abord modifier la structure des tables. Dans MongoDB, on les ajoute directement au document.
+
+Prenons l'annonce 11235220, qui n'a pas de prix. En une seule commande, on lui donne un prix, on compte une vue et on ajoute un premier avis :
+
 ```js
 db.listings.updateOne(
-  {_id: 11235220},
-  {$set: {price: 180}, $inc: {vues: 1}, $push: {avis: {auteur: "Léa", note: 5, texte: "Superbe vue !"}}}
+  {_id: 11235220},                      // l'annonce à modifier
+  {$set:  {price: 180},                 // donne une valeur à un champ
+   $inc:  {vues: 1},                    // ajoute 1 à un compteur (créé à 0 s'il n'existe pas)
+   $push: {avis: {auteur: "Léa", note: 5, texte: "Superbe vue !"}}}   // ajoute un élément à un tableau
 )
 db.listings.findOne({_id: 11235220}, {name: 1, price: 1, vues: 1, avis: 1})
 ```
 
-📋 Remettez la base en état (la suite en dépend) :
+L'annonce a maintenant des champs `vues` et `avis` que les 19 999 autres n'ont pas, et MongoDB l'accepte sans problème.
+
+Remettez l'annonce dans son état d'origine, car les vérifications de la partie 2 comptent sur les données de départ :
 ```js
 db.listings.updateOne({_id: 11235220}, {$unset: {price: "", vues: "", avis: ""}})
 ```
 
-### 1.5 Agréger (4 min)
+### 1.4 Agréger
 
-Un **pipeline d'agrégation** est une suite d'**étapes** : chaque étape reçoit les documents de la précédente et passe son résultat à la suivante (`$match` ≈ `WHERE`, `$group` ≈ `GROUP BY`, `$sort` ≈ `ORDER BY`).
+Un **pipeline d'agrégation** est une suite d'étapes : chaque étape reçoit les documents de la précédente et passe son résultat à la suivante (`$match` ≈ `WHERE`, `$group` ≈ `GROUP BY`, `$sort` ≈ `ORDER BY`).
 
-🔮 **Prédiction** : quel est le quartier le plus cher pour un logement entier ? Le prix moyen sera-t-il supérieur ou inférieur au prix médian ?
+**Prédiction** : quel est le quartier le plus cher pour un logement entier ? Le prix moyen sera-t-il supérieur ou inférieur au prix médian ?
 
-📋
+
 ```js
 db.listings.aggregate([
-  {$match: {room_type: "Entire home/apt", price: {$exists: true}}},
+  {$match: {room_type: "Entire home/apt", price: {$type: "number"}}},
   {$group: {_id: "$neighbourhood_cleansed",
             annonces: {$sum: 1},
             prix_moyen: {$avg: "$price"},
@@ -280,14 +315,12 @@ db.listings.aggregate([
 ])
 ```
 
-❓ **Questions**
+**Questions**
 
 1. `{price: {$exists: false}}` et `{price: null}` donnent-ils le même résultat ? Pourquoi ? Dans quel cas seraient-ils différents ?
-2. Expliquez les quatre résultats sur `amenities`. Pourquoi le dernier vaut-il 0 ?
-3. Les trois prix les plus élevés sont-ils crédibles ? Quel effet ont-ils sur la moyenne ? Lequel, de la moyenne ou de la médiane, décrit le mieux un « prix typique » ?
-4. Après le `updateOne`, une annonce avait des champs `vues` et `avis` que les 19 999 autres n'avaient pas. Qu'aurait-il fallu faire en SQL ? Citez un avantage et un risque de cette souplesse.
-5. On a imbriqué les avis **dans** l'annonce. Une annonce très populaire a 3 000 avis, et un document ne peut pas dépasser 16 Mo : dans quel cas vaut-il mieux les mettre dans une collection `avis` séparée ?
-6. Le pipeline de 1.5 ressemble à un job MapReduce. Quelle étape joue le rôle du *map*, laquelle celui du *reduce* ? Pourquoi est-il intéressant de l'exécuter **dans** la base plutôt que d'exporter les données vers Spark ?
+2. `{amenities: "Wifi"}`, `$all` et `$in` ne donnent pas le même nombre d'annonces : expliquez ce que fait chacun. Pourquoi `{amenities: ["Wifi", "Elevator"]}` ne trouve-t-il aucune annonce ?
+3. En 1.3, MongoDB a accepté sans rien dire des champs `vues` et `avis` sur une seule annonce. Quel risque cette souplesse fait-elle courir ? *(Que se passerait-il si un développeur écrivait `prix` au lieu de `price` ?)*
+4. On a rangé les avis dans l'annonce. Une annonce très populaire reçoit 3 000 avis, et un document ne peut pas dépasser 16 Mo. Quand vaut-il mieux ranger les avis dans une collection `avis` séparée ?
 
 ---
 
@@ -321,7 +354,7 @@ Ouvrez **http://localhost:8000** dans le navigateur de votre PC (grâce au tunne
 
 ### 2.1 Les filtres, et l'index qui les rend rapides (20 min)
 
-🛠️ **À écrire** dans [app/recherche.py](../app/recherche.py) : `construire_filtre(criteres)` puis `rechercher_filtres(criteres, k)`. Les docstrings précisent ce que chaque fonction reçoit et doit renvoyer. Partez du filtre que vous avez écrit dans `mongosh` en 1.3 : en Python, un filtre est un `dict`, et les opérateurs s'écrivent entre guillemets (`{"price": {"$lte": 150}}`). Documentation : [find et opérateurs](https://www.mongodb.com/docs/manual/reference/operator/query/), [pymongo `find`](https://pymongo.readthedocs.io/en/stable/api/pymongo/collection.html#pymongo.collection.Collection.find).
+🛠️ **À écrire** dans [app/recherche.py](../app/recherche.py) : `construire_filtre(criteres)` puis `rechercher_filtres(criteres, k)`. Les docstrings précisent ce que chaque fonction reçoit et doit renvoyer. Partez du filtre que vous avez écrit dans `mongosh` en 1.2 : en Python, un filtre est un `dict`, et les opérateurs s'écrivent entre guillemets (`{"price": {"$lte": 150}}`). Documentation : [find et opérateurs](https://www.mongodb.com/docs/manual/reference/operator/query/), [pymongo `find`](https://pymongo.readthedocs.io/en/stable/api/pymongo/collection.html#pymongo.collection.Collection.find).
 
 ✔️ `python app/verifier.py 2.1` affiche 8 ✅. Dans le front, la demande du client (logement entier, 4 voyageurs, Washer, 150 € max) affiche des annonces notées 5 ★, et le panneau « Plan d'exécution » se remplit.
 
@@ -645,22 +678,38 @@ docker compose -f infra/docker-compose.yml down -v      # supprime les conteneur
 
 ## A.1 `infra/setup_vm.sh`
 
-1. **Paquets système** : `curl`, `git`, `python3-venv`. Ubuntu 24.04 interdit d'installer des paquets Python dans le Python du système (PEP 668), d'où l'environnement virtuel.
-2. **Docker Engine** depuis le dépôt officiel de Docker (le paquet `docker.io` d'Ubuntu n'a pas toujours le plugin `docker compose`). `usermod -aG docker $USER` ajoute votre utilisateur au groupe `docker` : c'est pour cela qu'il faut se reconnecter.
-3. **`/etc/hosts`** : on ajoute `127.0.0.1 mongo1 mongo2 mongo3`. Les membres du replica set se connaissent sous les noms `mongo1:27021`, etc., et le serveur renvoie cette liste au pilote Python : sur la VM, ces noms doivent pointer vers la VM elle-même, où Docker expose les ports 27021 à 27023.
-4. **`docker compose pull`** en arrière-plan, pour télécharger les images pendant l'installation Python.
-5. **Python** : `.venv` avec les versions **fixées** de [requirements.txt](../requirements.txt) : `pymongo` (pilote MongoDB), `pandas` (lecture du CSV), `numpy` (lecture des vecteurs), `flask` (serveur web). Aucun modèle d'IA n'est installé : les vecteurs sont fournis.
+1. **Création de l'environnement python**
+2. **Docker** : le script installe Docker, puis donne  le droit de s'en servir sans `sudo`. Ce droit ne s'applique qu'à la connexion suivante, d'où la reconnexion.
+3. **Noms des serveurs** : le script permet à la VM de reconnaître les noms `mongo1`, `mongo2` et `mongo3`, ceux des trois conteneurs MongoDB de la partie 3.
+4. **Téléchargement de MongoDB** : le script télécharge les images Docker de MongoDB (les « modèles » à partir desquels Docker crée les conteneurs).
+5. **Bibliothèques Python** : le script installe dans `.venv` les bibliothèques du TP, listées dans [requirements.txt](../requirements.txt), dont `pymongo` pour parler à MongoDB depuis Python.
 
 ## A.2 `infra/docker-compose.yml` et `infra/start.sh`
 
-- **`atlas`** : image `mongodb/mongodb-atlas-local:9.0` (MongoDB 9.0, version figée), qui contient `mongod` et `mongot`. Il tourne en **replica set à un seul nœud**, car `mongot` suit les modifications via l'oplog, qui n'existe qu'en replica set ; d'où le `directConnection=true` dans l'URI.
-- **`mongo1`, `mongo2`, `mongo3`** : image `mongo:8.0`, avec `--replSet rs0` (membre du replica set), `--bind_ip_all` (accepte les connexions réseau), `--port 2702x` (un port différent par nœud, pour que le même nom:port fonctionne dans le réseau Docker et depuis la VM), `--wiredTigerCacheSizeGB 0.25` (limite la mémoire de chaque nœud).
-- Les **volumes** nommés conservent les données entre deux redémarrages ; `docker compose down -v` les supprime.
-- **`start.sh`** lance les conteneurs, attend que `atlas` soit `healthy`, puis exécute `rs.initiate(...)` dans `mongo1`. La priorité 2 de `mongo1` en fait le primaire préféré : le TP est reproductible. Le script est relançable.
+`docker-compose.yml` décrit les 4 conteneurs du TP :
+
+- **`atlas`** : un serveur MongoDB qui contient le moteur de recherche vectorielle (`mongot`).
+- **`mongo1`, `mongo2`, `mongo3`** : trois serveurs MongoDB qui gardent chacun une copie des mêmes données (un **replica set**).
+
+Les données des 4 conteneurs sont conservées quand on les redémarre ; `docker compose down -v` les efface.
+
+`start.sh` démarre ces conteneurs, attend qu'ils soient prêts, puis indique à `mongo1`, `mongo2` et `mongo3` qu'ils forment un groupe, avec `mongo1` comme serveur principal.
 
 ## A.3 `src/prepare_data.py`
 
-Lecture du CSV, sélection de 20 000 annonces (graine fixe `random_state=42`), puis **transformation de chaque ligne en document** (`to_document`) : `clean_html` retire les balises HTML des descriptions ; `parse_price` transforme `"$1,234.00"` en nombre `1234.0` ; `amenities` passe d'une chaîne à un vrai tableau (`json.loads`) ; latitude et longitude deviennent un point GeoJSON `location` ; un champ n'est ajouté **que s'il a une valeur**. Enfin `drop()` puis `insert_many`. L'`_id` est l'identifiant Airbnb.
+**Le fichier de départ** : `data/listings.csv.gz`, fourni dans le dépôt. Il vient du site [Inside Airbnb](https://insideairbnb.com/get-the-data/), qui publie les annonces Airbnb visibles en ligne à une date donnée. Ici : les 77 149 annonces de Paris relevées le 16 septembre 2026. Chaque ligne est une annonce, chaque colonne une information (titre, description, quartier, prix, équipements, position GPS, note…).
+
+Le script fait trois choses :
+
+1. **Il lit le fichier CSV** et tire 20 000 annonces au hasard (graine fixe donc les mêmes pour tous les groupes).
+2. **Il transforme chaque ligne en document** :
+   - le prix `"$1,234.00"` (texte) devient le nombre `1234.0` ;
+   - les équipements deviennent un vrai tableau : `["Wifi", "Kitchen", …]` ;
+   - la latitude et la longitude deviennent un point GPS
+   - les balises HTML sont retirées des descriptions
+   - un champ sans valeur n'est pas ajouté au document ;
+   - l'`_id` de chaque document est l'identifiant Airbnb de l'annonce.
+3. **Il vide la collection, puis y insère les 20 000 documents.**
 
 ## A.4 `src/embed_listings.py`, `src/index_vectoriel.py`, `src/similarite.py`
 
@@ -706,7 +755,7 @@ L'URI `mongodb://mongo1:27021,mongo2:27022,mongo3:27023/?replicaSet=rs0` donne a
 |---|---|
 | `permission denied ... docker.sock` | Vous ne vous êtes pas reconnecté après `setup_vm.sh` : `exit`, puis reconnectez-vous en SSH. |
 | `start.sh` attend `atlas` indéfiniment | `docker logs atlas` ; vérifiez la RAM libre (`free -h`) : il faut ≈ 1,5 Go pour ce conteneur. |
-| `http://localhost:8000` ne répond pas | Le serveur tourne-t-il (`python app/serveur.py`) ? Le tunnel est-il ouvert (`ssh -L 8000:localhost:8000 …`) ? |
+| `http://localhost:8000` ne répond pas | Le serveur tourne-t-il (`python app/serveur.py`) ? Le tunnel est-il ouvert (`ssh -i key.pem -L 8000:localhost:8000 …`) ? |
 | Le front affiche « À implémenter » alors que la fonction est écrite | Avez-vous enregistré le fichier ? Regardez le terminal du serveur : une erreur de syntaxe l'empêche de redémarrer. |
 | `ModuleNotFoundError` | Lancez les scripts depuis la racine du dépôt, avec `.venv` activé. |
 | `text index required for $text query` | Créez l'index texte (partie 2.3). |

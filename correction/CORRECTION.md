@@ -61,29 +61,21 @@ Sorties complètes : [sorties/1_partie1.txt](sorties/1_partie1.txt).
 | `amenities: "Wifi"` | 18 239 |
 | `$all: ["Wifi", "Elevator"]` / `$in` | 6 105 / 18 747 |
 | `amenities: ["Wifi", "Elevator"]` | **0** |
-| **À vous (1.3)** | **348** |
-| 1.5 : quartier le plus cher (médiane, logement entier) | Élysée : 413 annonces, moyenne 588 €, **médiane 355 €** |
+| **À vous (1.2)** | **348** |
+| 1.4 : quartier le plus cher (médiane, logement entier) | Élysée : 413 annonces, moyenne 588 €, **médiane 355 €** |
 
-**À vous (1.3)** :
+**À vous (1.2)** :
 ```js
 db.listings.countDocuments({room_type: "Entire home/apt", accommodates: {$gte: 4}, amenities: "Washer", price: {$lte: 150}})
 ```
 
-**1.2 Q1.** Texte : `name` ; nombre : `price`, `accommodates` ; tableau : `amenities` ; sous-document : `location`. En SQL : une table `listings`, une table `amenities` et une table d'association `listing_amenities` (3 tables) ; `location` devient deux colonnes. Le document se lit en une seule fois, sans jointure.
-
-**1.2 Q2.** L'identifiant Airbnb (affiché `Long(...)` quand il dépasse 2³¹). `_id` porte un index **unique** créé automatiquement : la seconde insertion échoue avec `E11000 duplicate key error`.
-
-**1.5 Q1.** Ici oui (8 688 tous les deux) : `{price: null}` trouve les documents où le champ vaut `null` **ou est absent**. Ils différeraient si des documents contenaient explicitement `price: null` : `$exists: false` ne les compterait pas. `prepare_data.py` n'écrit jamais de `null`.
+**1.4 Q1.** Ici oui (8 688 tous les deux) : `{price: null}` trouve les documents où le champ vaut `null` **ou est absent**. Ils différeraient si des documents contenaient explicitement `price: null` : `$exists: false` ne les compterait pas. `prepare_data.py` n'écrit jamais de `null`.
 
 **Q2.** Sur un tableau, l'égalité `{amenities: "Wifi"}` est vraie si **un élément** vaut `"Wifi"`. `$all` : le tableau contient **tous** les éléments (ET) ; `$in` : **au moins un** (OU). `{amenities: ["Wifi", "Elevator"]}` : égalité avec **le tableau entier**, ordre compris : aucune annonce n'a exactement ces deux équipements.
 
-**Q3.** Non : 21 000 € la nuit pour un appartement, ce sont des erreurs de saisie ou des prix au mois. Ces valeurs tirent la **moyenne** vers le haut (Élysée : moyenne 588 €, médiane 355 €). La **médiane** décrit mieux un prix typique.
+**Q3.** Rien n'empêche une faute de frappe (`prix` au lieu de `price`) ou un mauvais type (un prix écrit en texte) : MongoDB enregistre le document sans erreur, mais l'annonce n'apparaît plus dans les recherches sur `price`. La cohérence du schéma devient la responsabilité de l'application (ou d'une règle de validation `$jsonSchema`). En SQL, il aurait fallu un `ALTER TABLE`, mais une colonne inconnue aurait été refusée.
 
-**Q4.** En SQL : `ALTER TABLE` pour ajouter une colonne `vues` (à toutes les lignes) et une table `avis` avec une clé étrangère. Avantage : le modèle évolue sans migration, document par document. Risque : rien n'empêche une faute de frappe (`prix` au lieu de `price`) ou un mauvais type ; la cohérence du schéma devient la responsabilité de l'application (ou d'une validation `$jsonSchema`).
-
-**Q5.** Quand le nombre d'avis n'est **pas borné** : le document grossirait sans limite (16 Mo maximum), chaque lecture de l'annonce chargerait 3 000 avis inutiles, chaque ajout réécrirait un gros document. Règle : on **imbrique** ce qui est petit, borné et lu avec le parent ; on **référence** ce qui est volumineux, non borné ou lu séparément (collection `avis` avec `listing_id`, éventuellement les 5 derniers avis recopiés dans l'annonce).
-
-**Q6.** `$match` filtre ; `$group` joue le rôle du **map** (la clé de regroupement `_id: "$neighbourhood_cleansed"` = la clé émise) **et** du **reduce** (les accumulateurs `$sum`, `$avg`, `$median`). Dans la base : pas d'export des 20 000 documents, le filtre utilise les index, le résultat est immédiat (quelques ms) et toujours à jour. Spark devient pertinent quand les données dépassent une machine ou qu'on croise plusieurs sources, en lot.
+**Q4.** Quand le nombre d'avis n'est **pas borné** : le document grossirait sans limite (16 Mo maximum), chaque lecture de l'annonce chargerait 3 000 avis inutiles, chaque ajout réécrirait un gros document. Règle : on **imbrique** ce qui est petit, borné et lu avec le parent ; on **référence** ce qui est volumineux, non borné ou lu séparément (collection `avis` avec `listing_id`, éventuellement les 5 derniers avis recopiés dans l'annonce).
 
 ---
 

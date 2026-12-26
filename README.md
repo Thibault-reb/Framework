@@ -15,11 +15,11 @@ Sur 20 000 annonces Airbnb parisiennes réelles, les étudiants découvrent Mong
 ## Déploiement (≈ 10 min, dont ≈ 5 min de téléchargement)
 
 ```bash
-ssh -L 8000:localhost:8000 ubuntu@<IP_DE_LA_VM>
+ssh -i key.pem -L 8000:localhost:8000 ubuntu@<IP_FLOTTANTE>
 git clone <URL_DU_DEPOT> tp-mongo && cd tp-mongo
 bash infra/setup_vm.sh            # Docker, Python (.venv), images Docker (≈ 3,4 Go)
 exit                              # puis reconnectez-vous (groupe docker) :
-ssh -L 8000:localhost:8000 ubuntu@<IP_DE_LA_VM>
+ssh -i key.pem -L 8000:localhost:8000 ubuntu@<IP_FLOTTANTE>
 cd tp-mongo
 bash infra/start.sh               # 4 conteneurs + initialisation du replica set (≈ 1 min)
 source .venv/bin/activate
